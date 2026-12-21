@@ -1,9 +1,9 @@
 # Pi Web Desktop
 
-A lightweight native desktop wrapper for [Pi Web](https://github.com/agegr/pi-web), built with WinForms + WebView2.
+A lightweight native desktop wrapper for [Pi Web](https://github.com/agegr/pi-web): WinForms + WebView2 on Windows, Swift + AppKit + WKWebView on macOS.
 
 - **Windows**: available now (`windows/` + portable zip in Releases)
-- **macOS**: coming soon (`mac/`)
+- **macOS**: available in source (`mac/`), native Swift + WKWebView wrapper
 
 ## Download (Windows)
 
@@ -38,10 +38,21 @@ windows/
   pi-web.ico           # App icon
   build.ps1            # Builds windows/dist/Pi Web Desktop.exe
   README.md
-mac/                   # macOS version (coming soon)
+mac/                   # macOS version (native Swift + WKWebView wrapper)
 ```
 
 The `payload/` folder (Node.js runtime and `@agegr/pi-web` files) is not stored in git; it is included in the Windows release zip.
+
+## Build (macOS)
+
+Requirements: macOS 13+, Xcode Command Line Tools (`swiftc`), and `@agegr/pi-web` installed globally (`npm install -g @agegr/pi-web@latest`, expected at `/opt/homebrew/bin/pi-web`).
+
+```bash
+./mac/build.sh     # builds mac/dist/Pi Web.app
+./mac/install.sh   # optional: install to ~/Applications + login agent
+```
+
+See [`mac/README.md`](mac/README.md) for details.
 
 ## Build (Windows)
 

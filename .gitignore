@@ -7,3 +7,6 @@ notify.log
 *.user
 *.suo
 .vs/
+
+# macOS build output
+mac/dist/
