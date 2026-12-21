@@ -23,7 +23,7 @@ The zip is a portable, ready-to-run package: it bundles the upstream Pi Web 0.23
 - Single instance; launching again focuses the existing window.
 - F5 reloads, F11 toggles fullscreen, Esc leaves fullscreen.
 - Opens external links in the default browser; keeps Pi Web links inside the window.
-- Detects completed agent sessions via `/api/agent/running`, then plays the **Windows system notification sound** (`SystemSounds.Asterisk`) so the chime follows the Windows sound scheme and global volume/mute. Includes a 2.5 s cooldown.
+- Detects completed agent sessions via `/api/agent/running`, then plays a soft custom three-note chime (`done.wav`: F5 → A5 → C6 bell/marimba arpeggio, 1.75 s stereo) through the Windows audio pipeline, so it follows the global system volume/mute. Falls back to the Windows system notification sound if `done.wav` is missing. Includes a 2.5 s cooldown.
 - Mutes Pi Web's built-in Web Audio chime (`localStorage pi-sound-enabled=false`) to avoid double sounds.
 - Unread indicator: taskbar progress highlight + `(n) Pi Web` window title, and window flashing when a session finishes in the background. Clears when the window is activated.
 - Completion events are logged to `notify.log` next to the executable.
@@ -36,6 +36,7 @@ windows/
   src/app.manifest     # DPI awareness / Windows 10+ compatibility
   lib/                 # WebView2 SDK DLLs (Core, WinForms, Loader)
   pi-web.ico           # App icon
+  done.wav             # Custom completion chime (F5 → A5 → C6)
   build.ps1            # Builds windows/dist/Pi Web Desktop.exe
   README.md
 mac/                   # macOS version (native Swift + WKWebView wrapper)

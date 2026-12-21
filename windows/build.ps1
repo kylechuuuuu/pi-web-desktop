@@ -16,6 +16,7 @@ try {
         "src\Program.cs"
     if ($LASTEXITCODE -ne 0) { throw "csc failed with exit code $LASTEXITCODE" }
     Copy-Item "lib\*.dll" $dist -Force
+    Copy-Item "done.wav" $dist -Force
     Write-Host "Built: $out"
 } finally {
     Pop-Location

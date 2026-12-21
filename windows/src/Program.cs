@@ -19,6 +19,9 @@ namespace PiWebDesktop
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
         static extern int SetCurrentProcessExplicitAppUserModelID(string appID);
 
+        [DllImport("winmm.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool PlaySound(string sound, IntPtr hmod, uint flags);
+
         static void Log(string msg)
         {
             try
@@ -34,10 +37,11 @@ namespace PiWebDesktop
         {
             if (args.Length > 0 && args[0] == "--test-sound")
             {
+                string wav = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "done.wav");
                 bool ok = false;
-                try { SystemSounds.Asterisk.Play(); ok = true; } catch { }
-                Log("test-sound SystemSounds.Asterisk => " + ok);
-                Thread.Sleep(1500);
+                try { ok = File.Exists(wav) && PlaySound(wav, IntPtr.Zero, 0x00020000 | 0x0001 | 0x0002); } catch { }
+                Log("test-sound done.wav => " + ok + " exists=" + File.Exists(wav));
+                Thread.Sleep(2200);
                 return;
             }
             SetCurrentProcessExplicitAppUserModelID("Agegr.PiWeb.Desktop");
@@ -65,6 +69,7 @@ namespace PiWebDesktop
         private const string RunningUrl = "http://127.0.0.1:30141/api/agent/running";
         private WebView2 webView;
         private bool fullScreen;
+        private string soundPath;
         private bool pollStarted;
         private int unread;
         private ITaskbarList3 taskbar;
@@ -77,6 +82,9 @@ namespace PiWebDesktop
 
         [DllImport("user32.dll")]
         private static extern bool DestroyIcon(IntPtr hIcon);
+
+        [DllImport("winmm.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool PlaySound(string sound, IntPtr hmod, uint flags);
 
         [ComImport, Guid("56FDF344-FD6D-11d0-958A-006097C9A090")]
         private class TaskbarListClass { }
@@ -221,6 +229,7 @@ namespace PiWebDesktop
                 if (!pollStarted)
                 {
                     pollStarted = true;
+                    soundPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "done.wav");
                     try { taskbar = (ITaskbarList3)new TaskbarListClass(); taskbar.HrInit(); }
                     catch (Exception ex) { taskbar = null; Log("taskbar init error: " + ex.Message); }
                     StartCompletionWatcher();
@@ -341,9 +350,10 @@ namespace PiWebDesktop
             {
                 if (InvokeRequired) { BeginInvoke(new Action(NotifyDone)); return; }
 
-                // Play the Windows system notification sound so the chime follows the user's
-                // Windows sound scheme and global volume (including mute) instead of an
-                // independent WebView2 audio element at volume=1.
+                // Play the custom chime through the Windows audio pipeline (winmm PlaySound).
+                // It uses the default output device, so it follows the global system volume
+                // and mute just like ordinary app audio. If done.wav is missing, fall back to
+                // the Windows system notification sound.
                 // Cooldown so several sessions finishing together produce one chime.
                 int nowTick = Environment.TickCount;
                 if (unchecked(nowTick - lastChimeTick) > 2500)
@@ -351,8 +361,14 @@ namespace PiWebDesktop
                     lastChimeTick = nowTick;
                     try
                     {
-                        SystemSounds.Asterisk.Play();
-                        Log("chime played (system sound)");
+                        bool played = soundPath != null && File.Exists(soundPath)
+                            && PlaySound(soundPath, IntPtr.Zero, 0x00020000 | 0x0001 | 0x0002);
+                        if (played) Log("chime played (done.wav)");
+                        else
+                        {
+                            SystemSounds.Asterisk.Play();
+                            Log("chime played (system fallback)");
+                        }
                     }
                     catch (Exception ex) { Log("chime error: " + ex.Message); }
                 }
